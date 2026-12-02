@@ -1,0 +1,6 @@
+{
+  "name": "goodfifty-headless",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "engines": { "node": "^22.12 || ^24" }
+}
