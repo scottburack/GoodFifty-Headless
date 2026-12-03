@@ -16,26 +16,18 @@ jobs:
       - name: Setup node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "lts/*"
-          check-latest: true
+          node-version: 24
+          cache: npm
 
-      - name: Cache node modules
-        id: cache-npm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
-
+      # npm workspaces: one lockfile at the repo root installs apps/web too.
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and Publish to Oxygen
-        run: npx shopify hydrogen deploy
+      # `deploy` builds (react-router build) and uploads dist/client + dist/server.
+      # The lockfile lives at the workspace root, not in apps/web, so skip the
+      # CLI's single-lockfile check.
+      - name: Build and publish to Oxygen
+        working-directory: apps/web
+        run: npm run deploy -- --no-lockfile-check
         env:
           SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN: ${{ secrets.OXYGEN_DEPLOYMENT_TOKEN_1000187094 }}
