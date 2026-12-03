@@ -1,0 +1,33 @@
+name: Storefront 1000187094
+on: [push]
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    name: Deploy to Oxygen
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # npm workspaces: one lockfile at the repo root installs apps/web too.
+      - name: Install dependencies
+        run: npm ci
+
+      # `deploy` builds (react-router build) and uploads dist/client + dist/server.
+      # The lockfile lives at the workspace root, not in apps/web, so skip the
+      # CLI's single-lockfile check.
+      - name: Build and publish to Oxygen
+        working-directory: apps/web
+        run: npm run deploy -- --no-lockfile-check
+        env:
+          SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN: ${{ secrets.OXYGEN_DEPLOYMENT_TOKEN_1000187094 }}
