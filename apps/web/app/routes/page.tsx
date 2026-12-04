@@ -1,6 +1,8 @@
 import { gql } from "@shopify/hydrogen";
+
 import { storefrontClientContext } from "~/lib/storefront";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
+
 import type { Route } from "./+types/page";
 
 // 1. The query: ask only for the fields this page renders.

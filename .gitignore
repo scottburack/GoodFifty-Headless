@@ -5,6 +5,8 @@ node_modules/
 dist/
 .react-router/
 *-graphql-env.d.ts
+*.tsbuildinfo
 .DS_Store
 brand-assets/
-docs/*.tsbuildinfo
+docs/
+*.md
