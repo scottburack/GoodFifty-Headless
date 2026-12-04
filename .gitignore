@@ -7,4 +7,4 @@ dist/
 *-graphql-env.d.ts
 .DS_Store
 brand-assets/
-docs/
+docs/*.tsbuildinfo
