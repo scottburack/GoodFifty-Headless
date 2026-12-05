@@ -42,14 +42,7 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   ];
 }
 
-// 4. Caching: pages rarely change, so let the edge cache them.
-export function headers() {
-  return {
-    "Cache-Control": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400",
-  };
-}
-
-// 5. The component: receives exactly what the loader returned, fully typed.
+// 4. The component: receives exactly what the loader returned, fully typed.
 export default function PageRoute({ loaderData }: Route.ComponentProps) {
   const { page } = loaderData;
 
