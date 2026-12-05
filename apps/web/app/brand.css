@@ -1,0 +1,95 @@
+/* Good Fifty brand layer. Overrides the template core (tokens.css) without editing it.
+   Source: scope of work §2–3. */
+
+@theme {
+  /* Brand palette (gives utilities like bg-gf-royal, text-gf-persian) */
+  --color-gf-royal: #003b34;
+  --color-gf-royal-800: #024d45;
+  --color-gf-persian: #00ae9e;
+  --color-gf-persian-700: #00786d; /* text-safe Persian on light: 4.9:1 */
+  --color-gf-cultured: #f5f5f5;
+  --color-gf-ink: #060606;
+  --color-gf-graphite: #5b5f61;
+
+  /* Map the template's semantic tokens onto the brand */
+  --color-primary: var(--color-gf-royal); /* hover/active shades derive from this */
+  --color-accent: var(--color-gf-persian); /* focus rings */
+  --color-surface: var(--color-gf-cultured);
+  --color-surface-secondary: #e9eaea;
+  --color-on-surface: var(--color-gf-ink);
+  --color-on-surface-secondary: var(--color-gf-graphite); /* 5.9:1 on Cultured */
+  --color-border: color-mix(in oklab, var(--color-gf-graphite) 22%, var(--color-gf-cultured));
+
+  /* Shape */
+  --radius-button: 9999px;
+  --radius-card: 24px;
+  --radius-input: 12px;
+  --radius-media: 20px;
+
+  /* Type */
+  --font-heading: "Montserrat Variable", system-ui, sans-serif;
+  --font-body: "Quicksand Variable", system-ui, sans-serif;
+
+  /* Motion */
+  --ease-out-gf: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-gf: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root {
+  /* Fluid type scale, mapped onto the template's type slots */
+  --type-heading-2xl-size: clamp(2.5rem, 5vw, 4.5rem); /* .type-display (h1) */
+  --type-heading-xl-size: clamp(2rem, 3.5vw, 3.25rem);
+  --type-heading-lg-size: clamp(1.5rem, 2.2vw, 2rem);
+  --type-heading-md-size: 1.25rem;
+  --type-heading-sm-size: 1.125rem;
+  --type-subheading-font: var(--font-heading);
+  --text-hero: clamp(3rem, 8vw, 7.5rem);
+
+  /* White text on Persian fails AA (2.8:1); use the darker tint for badge fills */
+  --color-badge-accent: var(--color-gf-persian-700);
+
+  --dur-fast: 160ms;
+  --dur-base: 320ms;
+  --dur-slow: 700ms;
+  --dur-scene: 1200ms;
+  --gf-gradient-hero: radial-gradient(120% 90% at 85% 10%, #0b5a50 0%, #003b34 35%, #031f1c 70%, #060606 100%);
+}
+
+@layer base {
+  body {
+    letter-spacing: 0.05em; /* Quicksand body tracking */
+    line-height: 1.6;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Scope §9: focus ring is Persian Green (the template used the primary color) */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-color: var(--color-accent);
+  }
+}
+
+@layer components {
+  .type-display,
+  .type-heading-xl,
+  .type-heading-lg,
+  .type-heading-md,
+  .type-heading-sm {
+    font-weight: 400; /* brand: Montserrat Regular */
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+
+  .type-overline {
+    letter-spacing: 0.4em; /* mirrors W E A R  G O O D */
+  }
+
+  /* Persian on light fails AA for body-size text; links use the text-safe tint */
+  .richtext a {
+    color: var(--color-gf-persian-700);
+  }
+}

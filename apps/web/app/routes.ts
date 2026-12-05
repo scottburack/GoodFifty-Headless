@@ -10,5 +10,6 @@ export default [
   route("account", "routes/account.tsx"),
   route("robots.txt", "routes/robots.ts"),
   route("pages/:handle", "routes/page.tsx"),
+  route("styleguide", "routes/styleguide.tsx"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;

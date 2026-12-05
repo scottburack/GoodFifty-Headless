@@ -1,7 +1,11 @@
 @import "tailwindcss";
+@import "@fontsource-variable/montserrat";
+@import "@fontsource-variable/quicksand";
 @import "./tokens.css";
+@import "./brand.css";
 
-/* App-only CSS the frozen core (tokens.css) does not own.
+/* App-only CSS the core (tokens.css) does not own. Brand overrides live in
+ * brand.css; this file keeps the drawer open/close motion and scroll lock.
  *
  * The core owns the design tokens AND the drawer *box* (.drawer-right /
  * .drawer-left: position, size, surface, backdrop color, responsive width).
