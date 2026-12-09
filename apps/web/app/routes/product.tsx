@@ -7,8 +7,8 @@ import {
   type SelectedOption,
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { Await, Link, useLocation, useNavigate } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { openCartDrawer } from "~/lib/cart-drawer";
@@ -127,14 +127,20 @@ const PRODUCT_QUERY = gql(
           ...ProductVariantFields
         }
       }
-      products(first: 5) {
-        nodes {
-          ...ProductCard
-        }
+    }
+  `,
+  [PRODUCT_VARIANT_FRAGMENT],
+);
+
+const RECOMMENDED_PRODUCTS_QUERY = gql(
+  `
+    query RecommendedProducts($handle: String!) {
+      productRecommendations(productHandle: $handle, intent: RELATED) {
+        ...ProductCard
       }
     }
   `,
-  [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
+  [PRODUCT_CARD_FRAGMENT],
 );
 
 function truncate(text: string, max: number) {
@@ -196,6 +202,14 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
   const selectedOptions = getSelectedProductOptions({
     searchParams: new URL(request.url).searchParams,
   });
+
+  // Non-critical: start it now, but DON'T await it. The page streams without it.
+  const recommendedProducts = storefrontClient
+    .graphql(RECOMMENDED_PRODUCTS_QUERY, { variables: { handle } })
+    .then(({ data }) => (data?.productRecommendations ?? []).slice(0, 4))
+    .catch(() => []); // recommendations failing must never break the product page
+
+  // Critical: await it. Nothing renders without the product.
   const { data } = await storefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },
   });
@@ -206,17 +220,16 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   return {
     product: data.product,
-    // One URL per product for search engines: no ?Size=M style variant params.
     canonicalUrl: `${url.origin}/products/${data.product.handle}`,
-    relatedProducts: data.products.nodes
-      .filter((product) => product.handle !== data.product?.handle)
-      .slice(0, 4),
+    recommendedProducts, // a Promise: React Router streams it to the browser
   };
 }
 
 type ProductData = Route.ComponentProps["loaderData"]["product"];
 type ProductVariant = NonNullable<ProductData["selectedOrFirstAvailableVariant"]>;
-type RelatedProduct = Route.ComponentProps["loaderData"]["relatedProducts"][number];
+type RelatedProduct = Awaited<
+  Route.ComponentProps["loaderData"]["recommendedProducts"]
+>[number];
 
 type ProductImage = {
   id?: string | null;
@@ -801,6 +814,21 @@ function ProductPageContent({ product }: { product: ProductData }) {
   );
 }
 
+function RelatedProductsSkeleton() {
+  return (
+    <section className="py-4" aria-hidden="true">
+      <div className="border-border border-t pt-12">
+        <div className="max-w-page px-margin mx-auto mb-8 h-9 w-64 rounded-sm bg-surface-secondary" />
+        <div className="max-w-page px-margin mx-auto grid grid-cols-1 gap-x-1 gap-y-10 md:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="rounded-card bg-surface-secondary aspect-square animate-pulse" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function RelatedProducts({ products }: { products: RelatedProduct[] }) {
   if (products.length === 0) return null;
 
@@ -811,7 +839,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
           id="related-products-heading"
           className="type-heading-xl max-w-page px-margin mx-auto mb-8"
         >
-          More products
+          You might also like
         </h2>
         <div className="max-w-page px-margin mx-auto contain-paint">
           <ul
@@ -831,7 +859,7 @@ function RelatedProducts({ products }: { products: RelatedProduct[] }) {
 }
 
 export default function ProductRoute({ loaderData }: Route.ComponentProps) {
-  const { product, relatedProducts } = loaderData;
+  const { product, recommendedProducts } = loaderData;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -857,7 +885,11 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
       <ProductViewedTracker product={product} />
       <main className="flex-1" id="main-content" tabIndex={-1}>
         <ProductPageContent product={product} />
-        <RelatedProducts products={relatedProducts} />
+        <Suspense fallback={<RelatedProductsSkeleton />}>
+          <Await resolve={recommendedProducts}>
+            {(products) => <RelatedProducts products={products} />}
+          </Await>
+        </Suspense>
       </main>
     </ProductProvider>
   );
