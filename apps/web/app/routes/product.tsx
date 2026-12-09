@@ -62,6 +62,10 @@ const PRODUCT_QUERY = gql(
         vendor
         description
         descriptionHtml
+        seo {
+          title
+          description
+        }
         requiresSellingPlan
         encodedVariantExistence
         encodedVariantAvailability
@@ -133,13 +137,53 @@ const PRODUCT_QUERY = gql(
   [PRODUCT_VARIANT_FRAGMENT, PRODUCT_CARD_FRAGMENT],
 );
 
-export function meta({ matches }: Route.MetaArgs) {
+function truncate(text: string, max: number) {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+export function meta({ loaderData, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
+  if (!loaderData) return [{ title: formatPageTitle("Product not found", shopName) }];
+
+  const { product, canonicalUrl } = loaderData;
+  const variant = product.selectedOrFirstAvailableVariant;
+  const title = product.seo.title ?? product.title;
+  const description = product.seo.description ?? truncate(product.description, 155);
+  const image = variant?.image ?? product.featuredImage;
+
   return [
-    { title: formatPageTitle("Product", shopName) },
+    { title: formatPageTitle(title, shopName) },
+    { name: "description", content: description },
+    { tagName: "link", rel: "canonical", href: canonicalUrl },
+    { property: "og:type", content: "product" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: canonicalUrl },
+    ...(image ? [{ property: "og:image", content: image.url }] : []),
     {
-      name: "description",
-      content: `Shop the ${shopName} product detail page.`,
+      "script:ld+json": {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.title,
+        description,
+        url: canonicalUrl,
+        image: product.images.nodes.map((img) => img.url),
+        brand: { "@type": "Brand", name: product.vendor },
+        ...(variant?.sku ? { sku: variant.sku } : {}),
+        ...(variant
+          ? {
+              offers: {
+                "@type": "Offer",
+                price: variant.price.amount,
+                priceCurrency: variant.price.currencyCode,
+                availability: variant.availableForSale
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+                url: canonicalUrl,
+              },
+            }
+          : {}),
+      },
     },
   ];
 }
@@ -158,8 +202,12 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 
   if (!data?.product) throw new Response("Not Found", { status: 404 });
 
+  const url = new URL(request.url);
+
   return {
     product: data.product,
+    // One URL per product for search engines: no ?Size=M style variant params.
+    canonicalUrl: `${url.origin}/products/${data.product.handle}`,
     relatedProducts: data.products.nodes
       .filter((product) => product.handle !== data.product?.handle)
       .slice(0, 4),
