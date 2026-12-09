@@ -92,4 +92,31 @@
   .richtext a {
     color: var(--color-gf-persian-700);
   }
+
+  /* Variant pills: brand pill shape, Royal when selected, Persian edge on hover */
+  .option-pill {
+    border-radius: var(--radius-button);
+    min-inline-size: 3.25rem;
+    padding-inline: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  @media (hover: hover) {
+    .option-pill:not([aria-pressed="true"], [aria-current="true"], .is-selected, :disabled):hover {
+      background: var(--color-surface);
+      border-color: var(--color-gf-persian-700);
+    }
+  }
+}
+
+/* Product image crossfade on variant change (scope §4.4) */
+@keyframes gf-image-in {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
