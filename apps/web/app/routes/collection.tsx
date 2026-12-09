@@ -19,14 +19,26 @@ import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop
 
 import type { Route } from "./+types/collection";
 
-export function meta({ matches }: Route.MetaArgs) {
+export function meta({ loaderData, matches }: Route.MetaArgs) {
   const shopName = getShopNameFromRootMatch(matches[0]);
+  if (!loaderData) return [{ title: formatPageTitle("Collection not found", shopName) }];
+
+  const { collection, origin } = loaderData;
+  const title = collection.seo.title ?? collection.title;
+  const description =
+    collection.seo.description ?? (collection.description || `Shop ${collection.title} at ${shopName}.`);
+  // Filters, sort and "load more" all live in the query string; search engines get one URL.
+  const canonicalUrl = `${origin}/collections/${collection.handle}`;
+
   return [
-    { title: formatPageTitle("Collection", shopName) },
-    {
-      name: "description",
-      content: `Shop the ${shopName} collection page.`,
-    },
+    { title: formatPageTitle(title, shopName) },
+    { name: "description", content: description },
+    { tagName: "link", rel: "canonical", href: canonicalUrl },
+    { property: "og:type", content: "website" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: canonicalUrl },
+    ...(collection.image ? [{ property: "og:image", content: collection.image.url }] : []),
   ];
 }
 
