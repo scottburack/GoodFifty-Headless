@@ -339,6 +339,11 @@ function ProductGallery({
   const images = useGalleryImages(product, selectedVariant);
   const primaryImageUrl = images[0]?.url;
   const [activeIndex, setActiveIndex] = useState(0);
+  // Crossfade only AFTER the shopper changes variant. The first image is the LCP
+  // element, so it must never start at opacity 0 in the server-rendered HTML.
+  const [initialImageUrl] = useState(primaryImageUrl);
+  const [hasSwitchedImage, setHasSwitchedImage] = useState(false);
+  if (!hasSwitchedImage && primaryImageUrl !== initialImageUrl) setHasSwitchedImage(true);
 
   useEffect(() => setActiveIndex(0), [primaryImageUrl]);
 
@@ -370,13 +375,17 @@ function ProductGallery({
               aria-label={`Slide ${index + 1} of ${images.length}`}
               className="w-full shrink-0 snap-center contain-paint md:w-auto md:shrink"
             >
-              <div className="bg-surface-secondary aspect-square overflow-hidden">
+              <div className="bg-surface-secondary md:rounded-media aspect-square overflow-hidden">
                 <img
                   src={image.url}
                   alt={image.altText ?? product.title}
                   width={image.width ?? undefined}
                   height={image.height ?? undefined}
-                  className="h-full w-full object-cover"
+                  className={`h-full w-full object-cover ${
+                    index === 0 && hasSwitchedImage
+                      ? "motion-safe:animate-[gf-image-in_var(--dur-base)_var(--ease-out-gf)]"
+                      : ""
+                  }`}
                   loading={index === 0 ? "eager" : "lazy"}
                   fetchPriority={index === 0 ? "high" : "auto"}
                   data-testid={index === 0 ? "product-gallery-image" : undefined}
@@ -710,7 +719,7 @@ function AddToCart({
             variants={[{ id: selectedVariant.id, quantity }]}
             disabled={!addable || pending}
             width="100%"
-            borderRadius="8px"
+            borderRadius="9999px"
           />
         </div>
       ) : null}
@@ -749,11 +758,6 @@ function ProductInfo({
   return (
     <div className="flex flex-col gap-6 md:sticky md:top-8 md:self-start">
       <div className="pt-4 md:pt-8">
-        {product.vendor ? (
-          <p className="type-body-sm text-on-surface-secondary mb-4 tracking-wide uppercase">
-            {product.vendor}
-          </p>
-        ) : null}
         <h1 className="type-display text-on-surface">{product.title}</h1>
         <PriceBlock product={product} selectedVariant={selectedVariant} />
         <InventoryHint selectedVariant={selectedVariant} />
