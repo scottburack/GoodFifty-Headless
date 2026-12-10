@@ -8,7 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import { ShopPayButton } from "@shopify/hydrogen/react";
 import { Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
-import { Await, Link, useLocation, useNavigate } from "react-router";
+import { Await, Link, useLocation, useNavigate, isRouteErrorResponse } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
 import { openCartDrawer } from "~/lib/cart-drawer";
@@ -896,5 +896,28 @@ export default function ProductRoute({ loaderData }: Route.ComponentProps) {
         </Suspense>
       </main>
     </ProductProvider>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+
+  return (
+    <main id="main-content" tabIndex={-1} className="max-w-page px-margin mx-auto w-full flex-1 py-24">
+      <h1 className="type-display text-on-surface">
+        {notFound ? "This shirt isn't here." : "We couldn't load this shirt."}
+      </h1>
+      <p className="text-on-surface-secondary mt-4 max-w-prose">
+        {notFound
+          ? "It may have moved or is no longer available."
+          : "Something went wrong on our side. Please try again in a moment."}
+      </p>
+      <Link
+        to="/collections/all-products"
+        className="rounded-button button-primary focus-visible:outline-accent mt-8 inline-flex h-11 items-center px-6 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Shop all shirts
+      </Link>
+    </main>
   );
 }
