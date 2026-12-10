@@ -21,3 +21,12 @@ export function salePercent(
   if (!Number.isFinite(current) || !Number.isFinite(compare) || compare <= current) return null;
   return Math.round(((compare - current) / compare) * 100);
 }
+
+/** Adds money amounts in minor units (cents) so the sum has no floating-point drift. */
+export function sumMoney(amounts: MoneyV2[], currencyCode: MoneyV2["currencyCode"]): MoneyV2 {
+  const cents = amounts.reduce(
+    (total, money) => total + Math.round(Number.parseFloat(money.amount) * 100),
+    0,
+  );
+  return { amount: (cents / 100).toFixed(2), currencyCode };
+}
