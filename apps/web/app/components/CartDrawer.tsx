@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { EXPIRED_CART_MESSAGE, isExpiredCartError, useCart, useCartForm } from "~/lib/cart";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
-import { formatPrice } from "~/lib/money";
+import { formatPrice, sumMoney } from "~/lib/money";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
 
@@ -369,6 +369,68 @@ export function CartDiscountForm() {
   );
 }
 
+type CartDiscountAllocation = {
+  discountedAmount: { amount: string; currencyCode: string };
+  code?: string;
+  title?: string;
+};
+
+function discountLabel(allocation: CartDiscountAllocation): string {
+  return allocation.code ?? allocation.title ?? "Discount";
+}
+
+/** Subtotal and one row per discount, shown only when a discount applies. */
+export function CartDiscountSummary({ pending = false }: { pending?: boolean }) {
+  const cart = useCart((state) => state.data);
+  const rows = useMemo(() => {
+    const currencyCode = cart.cost.totalAmount.currencyCode;
+    const allocations: CartDiscountAllocation[] = cart.lines.nodes.flatMap(
+      (line) => line.discountAllocations ?? [],
+    );
+    if (allocations.length === 0) return null;
+
+    const byLabel = new Map<string, CartDiscountAllocation["discountedAmount"][]>();
+    for (const allocation of allocations) {
+      const label = discountLabel(allocation);
+      byLabel.set(label, [...(byLabel.get(label) ?? []), allocation.discountedAmount]);
+    }
+    return {
+      // Before any discount: line subtotals are pre line-level discounts.
+      subtotal: sumMoney(
+        cart.lines.nodes.map((line) => line.cost.subtotalAmount),
+        currencyCode,
+      ),
+      discounts: [...byLabel].map(([label, amount]) => ({
+        label,
+        amount: sumMoney(amount, currencyCode),
+      })),
+    };
+  }, [cart]);
+
+  if (!rows) return null;
+
+  return (
+    <dl className={`grid gap-1 text-sm ${pending ? "opacity-60" : ""}`}>
+      <div className="flex items-center justify-between">
+        <dt className="text-on-surface-secondary">Subtotal</dt>
+        <dd className="text-on-surface">{formatPrice(rows.subtotal)}</dd>
+      </div>
+      {rows.discounts.map(({ label, amount }) => (
+        <div key={label} className="flex items-center justify-between">
+          <dt className="text-on-surface-secondary">
+            Discount <span className="text-on-surface font-medium">({label})</span>
+          </dt>
+          <dd className="text-success font-medium">
+            <span aria-hidden="true">−</span>
+            <span className="sr-only">minus </span>
+            {formatPrice(amount)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function CartFooter() {
   const cart = useCart((state) => state.data);
   const pending = useCart((state) => state.pending);
@@ -381,6 +443,7 @@ function CartFooter() {
   return (
     <div className="border-border shrink-0 border-t p-4">
       <div className="flex flex-col gap-3">
+        <CartDiscountSummary pending={isPending} />
         <div className="flex items-center justify-between" aria-busy={isPending}>
           <span className="text-on-surface text-sm font-medium">
             Estimated total
