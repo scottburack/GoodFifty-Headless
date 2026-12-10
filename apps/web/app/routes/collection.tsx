@@ -1,7 +1,7 @@
 import { AnalyticsEvent, getSortByValue } from "@shopify/hydrogen";
 import { CollectionProvider } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
-import { Link, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useNavigation, useSearchParams, isRouteErrorResponse } from "react-router";
 
 import {
   ActiveFilterChips,
@@ -280,5 +280,28 @@ export default function CollectionRoute({ loaderData }: Route.ComponentProps) {
         </div>
       </main>
     </CollectionProvider>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+
+  return (
+    <main id="main-content" tabIndex={-1} className="max-w-page px-margin mx-auto w-full flex-1 py-24">
+      <h1 className="type-display text-on-surface">
+        {notFound ? "This collection isn't here." : "We couldn't load this collection."}
+      </h1>
+      <p className="text-on-surface-secondary mt-4 max-w-prose">
+        {notFound
+          ? "It may have moved or is no longer available."
+          : "Something went wrong on our side. Please try again in a moment."}
+      </p>
+      <Link
+        to="/collections/all-products"
+        className="rounded-button button-primary focus-visible:outline-accent mt-8 inline-flex h-11 items-center px-6 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Shop all shirts
+      </Link>
+    </main>
   );
 }
