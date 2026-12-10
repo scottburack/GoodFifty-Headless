@@ -11,6 +11,7 @@ import { Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Await, Link, useLocation, useNavigate, isRouteErrorResponse } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { isExpiredCartError } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
 import { ProductProvider, useProductForm } from "~/lib/product";
@@ -696,6 +697,7 @@ function AddToCart({
   const { options, register, formProps, errors, pending } = useProductForm();
   const addable = canAddToCart(product, options);
   const buttonText = addable ? "Add to cart" : selectedVariant ? "Sold out" : "Select options";
+  const userErrors = errors.userErrors.filter((error) => !isExpiredCartError(error));
 
   return (
     <>
@@ -723,9 +725,9 @@ function AddToCart({
           />
         </div>
       ) : null}
-      {[...errors.userErrors, ...errors.warnings, ...errors.networkErrors].length ? (
+      {[...userErrors, ...errors.warnings, ...errors.networkErrors].length ? (
         <div className="mt-3 grid gap-1 text-sm" role="alert">
-          {errors.userErrors.map((error) => (
+          {userErrors.map((error) => (
             <p key={error.message} className="text-critical">
               {error.message}
             </p>
