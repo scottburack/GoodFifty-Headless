@@ -2,7 +2,7 @@ import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
 
 import { publishCartViewed } from "~/components/AnalyticsTrackers";
-import { CartLineItem } from "~/components/CartDrawer";
+import { CartDiscountForm, CartErrorBanner, CartLineItem } from "~/components/CartDrawer";
 import { useCart } from "~/lib/cart";
 import { formatPrice } from "~/lib/money";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -31,6 +31,9 @@ export default function CartRoute() {
       <h1 id="cart-page-title" tabIndex={-1} className="type-display text-on-surface mb-8">
         Cart
       </h1>
+      <div className="-mx-4 mb-4">
+        <CartErrorBanner />
+      </div>
       {loading ? <p className="text-on-surface-secondary">Loading cart…</p> : null}
       {!loading && lines.length === 0 ? (
         <div>
@@ -57,6 +60,9 @@ export default function CartRoute() {
             <p className="text-on-surface-secondary mt-3 text-xs">
               Taxes and shipping calculated at checkout
             </p>
+            <div className="mt-4">
+              <CartDiscountForm />
+            </div>
             {cart.checkoutUrl ? (
               <div className="mt-4 grid gap-3">
                 <ShopPayButton width="100%" borderRadius="8px" />

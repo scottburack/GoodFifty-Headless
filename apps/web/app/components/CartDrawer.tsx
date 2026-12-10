@@ -1,29 +1,50 @@
 import { ShopPayButton } from "@shopify/hydrogen/react";
-import { useEffect, useMemo, useState, type SubmitEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { Link } from "react-router";
 
-import { useCart, useCartForm } from "~/lib/cart";
+import { EXPIRED_CART_MESSAGE, isExpiredCartError, useCart, useCartForm } from "~/lib/cart";
 import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/cart-drawer";
 import { formatPrice } from "~/lib/money";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
 
-function CartErrorBanner() {
+export function CartErrorBanner() {
   const errors = useCart((state) => state.errors);
+  const cartIsEmpty = useCart((state) => state.data.totalQuantity === 0);
   const [dismissedAt, setDismissedAt] = useState(0);
-  const messages = useMemo(() => {
-    const lines = [...errors.lines.values()].flatMap((group) => group.userErrors);
-    return [...errors.network, ...errors.cart.userErrors, ...lines].map((error) => error.message);
-  }, [errors]);
+  const { problems, notices } = useMemo(() => {
+    const lineErrors = [...errors.lines.values()].flatMap((group) => group.userErrors);
+    const userErrors = [...errors.cart.userErrors, ...lineErrors];
+    const expired = userErrors.some(isExpiredCartError);
+    return {
+      problems: [
+        ...new Set([
+          ...errors.network.map((error) => error.message),
+          ...userErrors.filter((error) => !isExpiredCartError(error)).map((error) => error.message),
+        ]),
+      ],
+      notices: [
+        ...new Set([
+          ...errors.cart.warnings.map((warning) => warning.message),
+          ...(expired && cartIsEmpty ? [EXPIRED_CART_MESSAGE] : []),
+        ]),
+      ],
+    };
+  }, [errors, cartIsEmpty]);
 
-  if (messages.length === 0 || errors.lastUpdatedAt <= dismissedAt) return null;
+  if (problems.length + notices.length === 0 || errors.lastUpdatedAt <= dismissedAt) return null;
 
   return (
     <div className="border-border bg-surface-secondary mx-4 mb-2 rounded p-3 text-sm" role="alert">
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1">
-          {messages.map((message) => (
+          {problems.map((message) => (
             <p key={message} className="text-critical">
+              {message}
+            </p>
+          ))}
+          {notices.map((message) => (
+            <p key={message} className="text-warning">
               {message}
             </p>
           ))}
@@ -94,6 +115,12 @@ export function CartLineItem({
     ?.map((option: { name: string; value: string }) => option.value)
     .join(" / ");
   const errorId = `cart-line-error-${line.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  const warningId = `${errorId}-warning`;
+  const lineWarning = lineError?.warnings[0]?.message;
+  const describedBy =
+    [lineError?.userErrors.length ? errorId : "", lineWarning ? warningId : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   // Removing a line unmounts the control that holds focus. Move focus to the same
   // control on a neighbouring line (or `emptyCartFocusId`) while the line still exists.
@@ -172,7 +199,7 @@ export function CartLineItem({
               {...register("quantity", { value: line.quantity, interactive: true })}
               className={`number-reset text-on-surface h-11 w-12 rounded-none border-0 bg-transparent p-0 text-center text-sm ${pending ? "opacity-50" : ""}`}
               aria-label="Quantity"
-              aria-describedby={lineError?.userErrors.length ? errorId : undefined}
+              aria-describedby={describedBy}
               aria-invalid={lineError?.userErrors.length ? true : undefined}
             />
             <button
@@ -198,6 +225,9 @@ export function CartLineItem({
             {lineError.userErrors[0]?.message}
           </p>
         ) : null}
+        <p id={warningId} role="status" className="text-warning mt-2 text-sm empty:hidden">
+          {lineWarning}
+        </p>
       </div>
     </li>
   );
@@ -231,6 +261,114 @@ function CartLines() {
   );
 }
 
+function discountRejectedMessage(code: string, warningCode?: string): string {
+  return warningCode === "DISCOUNT_NOT_FOUND"
+    ? `${code} is not a valid discount code`
+    : `${code} can't be used with your current cart`;
+}
+
+export function CartDiscountForm() {
+  const { formProps, register } = useCartForm();
+  const discountCodes = useCart((state) => state.data.discountCodes);
+  const discountErrors = useCart((state) => state.errors.discountCodes);
+  const pendingCodes = useCart((state) => state.pending.discountCodes);
+  const applyFormRef = useRef<HTMLFormElement>(null);
+  const removeButtonRef = useRef<HTMLButtonElement>(null);
+  const removalAttempted = useRef(new Set<string>());
+  const [rejected, setRejected] = useState<{ code: string; message: string } | null>(null);
+  const inputId = useId();
+  const messageId = useId();
+
+  const applied = discountCodes.filter((discount) => discount.applicable);
+  const notApplicable = discountCodes.find(
+    (discount) => !discount.applicable && !removalAttempted.current.has(discount.code),
+  );
+  const notApplicableMessage = notApplicable
+    ? discountRejectedMessage(
+        notApplicable.code,
+        discountErrors.get(notApplicable.code)?.warnings[0]?.code,
+      )
+    : null;
+
+  // Shopify keeps a code that doesn't apply on the cart, and every later apply
+  // re-sends it. Remove it once the apply settles, and keep its message on screen.
+  useEffect(() => {
+    if (!notApplicable || !notApplicableMessage || pendingCodes.size > 0) return;
+    removalAttempted.current.add(notApplicable.code);
+    setRejected({ code: notApplicable.code, message: notApplicableMessage });
+    removeButtonRef.current?.form?.requestSubmit(removeButtonRef.current);
+  }, [notApplicable, notApplicableMessage, pendingCodes.size]);
+
+  return (
+    <div className="grid gap-2">
+      <form
+        ref={applyFormRef}
+        {...formProps({
+          afterSubmit: () => {
+            applyFormRef.current?.reset();
+            removalAttempted.current.clear();
+            setRejected(null);
+          },
+        })}
+        className="flex items-end gap-2"
+      >
+        <label htmlFor={inputId} className="sr-only">
+          Discount code
+        </label>
+        <input
+          id={inputId}
+          type="text"
+          {...register("discountCode", { defaultValue: "" })}
+          placeholder="Discount code"
+          required
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-describedby={rejected ? messageId : undefined}
+          className="h-11 min-w-0 flex-1"
+        />
+        <button
+          type="submit"
+          {...register("discount-apply")}
+          className="rounded-button button-outline focus-visible:outline-accent inline-flex h-11 cursor-pointer items-center px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Apply
+        </button>
+      </form>
+      <form {...formProps()} hidden>
+        <input type="hidden" {...register("discountCode", { value: notApplicable?.code ?? "" })} />
+        <button ref={removeButtonRef} type="submit" {...register("discount-remove")} tabIndex={-1} />
+      </form>
+      {applied.length > 0 ? (
+        <ul role="list" aria-label="Discount codes" className="flex flex-wrap gap-2">
+          {applied.map(({ code }) => (
+            <li key={code}>
+              <form
+                {...formProps()}
+                className={`border-border inline-flex items-center gap-1 rounded-full border ps-3 text-xs font-medium ${pendingCodes.has(code) ? "opacity-60" : ""}`}
+              >
+                <input type="hidden" {...register("discountCode", { value: code })} />
+                <span className="text-on-surface">{code}</span>
+                <button
+                  type="submit"
+                  {...register("discount-remove")}
+                  aria-label={`Remove discount code ${code}`}
+                  className="focus-visible:outline-accent inline-flex size-8 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2"
+                >
+                  <img src="/icons/icon-x.svg" alt="" className="size-3.5" aria-hidden="true" />
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p id={messageId} role="status" className="text-critical text-sm empty:hidden">
+        {rejected ? rejected.message : null}
+      </p>
+    </div>
+  );
+}
+
 function CartFooter() {
   const cart = useCart((state) => state.data);
   const pending = useCart((state) => state.pending);
@@ -257,6 +395,7 @@ function CartFooter() {
         <p className="text-on-surface-secondary text-xs">
           Taxes and shipping calculated at checkout
         </p>
+        <CartDiscountForm />
         {cart.checkoutUrl ? (
           <>
             <ShopPayButton width="100%" borderRadius="8px" />
