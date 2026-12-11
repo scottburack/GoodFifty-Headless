@@ -8,6 +8,7 @@ import {
   CartErrorBanner,
   CartLineItem,
 } from "~/components/CartDrawer";
+import { CausePicker } from "~/components/CausePicker";
 import { useCart } from "~/lib/cart";
 import { formatPrice } from "~/lib/money";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -56,6 +57,9 @@ export default function CartRoute() {
             ))}
           </ul>
           <aside className="border-border h-fit rounded border p-4" aria-label="Cart summary">
+            <div className="mb-4">
+              <CausePicker />
+            </div>
             <div className="mb-3 empty:hidden">
               <CartDiscountSummary />
             </div>
