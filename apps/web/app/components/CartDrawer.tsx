@@ -26,7 +26,9 @@ export function CartErrorBanner() {
       ],
       notices: [
         ...new Set([
-          ...errors.cart.warnings.map((warning) => warning.message),
+           ...errors.cart.warnings
+            .filter((warning) => !warning.code.startsWith("DISCOUNT_"))
+            .map((warning) => warning.message),
           ...(expired && cartIsEmpty ? [EXPIRED_CART_MESSAGE] : []),
         ]),
       ],
