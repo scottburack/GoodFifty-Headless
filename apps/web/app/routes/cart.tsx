@@ -1,13 +1,14 @@
-import { ShopPayButton } from "@shopify/hydrogen/react";
 import { useEffect } from "react";
 
 import { publishCartViewed } from "~/components/AnalyticsTrackers";
 import {
   CartDiscountForm,
+  CheckoutActions,
   CartDiscountSummary,
   CartErrorBanner,
   CartLineItem,
 } from "~/components/CartDrawer";
+import { CausePicker } from "~/components/CausePicker";
 import { useCart } from "~/lib/cart";
 import { formatPrice } from "~/lib/money";
 import { formatPageTitle, getShopNameFromRootMatch } from "~/lib/storefront-shop";
@@ -56,6 +57,9 @@ export default function CartRoute() {
             ))}
           </ul>
           <aside className="border-border h-fit rounded border p-4" aria-label="Cart summary">
+            <div className="mb-4">
+              <CausePicker headingAs="h2" />
+            </div>
             <div className="mb-3 empty:hidden">
               <CartDiscountSummary />
             </div>
@@ -71,17 +75,9 @@ export default function CartRoute() {
             <div className="mt-4">
               <CartDiscountForm />
             </div>
-            {cart.checkoutUrl ? (
-              <div className="mt-4 grid gap-3">
-                <ShopPayButton width="100%" borderRadius="8px" />
-                <a
-                  href={cart.checkoutUrl}
-                  className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-                >
-                  Checkout
-                </a>
-              </div>
-            ) : null}
+            <div className="mt-4">
+              <CheckoutActions />
+            </div>
           </aside>
         </div>
       ) : null}

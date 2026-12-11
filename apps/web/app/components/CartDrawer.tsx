@@ -7,6 +7,7 @@ import { closeCartDrawer, configureOpenCartAction, CART_DRAWER_ID } from "~/lib/
 import { formatPrice, sumMoney } from "~/lib/money";
 
 import { publishCartViewed } from "./AnalyticsTrackers";
+import { CausePicker } from "./CausePicker";
 
 export function CartErrorBanner() {
   const errors = useCart((state) => state.errors);
@@ -25,7 +26,9 @@ export function CartErrorBanner() {
       ],
       notices: [
         ...new Set([
-          ...errors.cart.warnings.map((warning) => warning.message),
+           ...errors.cart.warnings
+            .filter((warning) => !warning.code.startsWith("DISCOUNT_"))
+            .map((warning) => warning.message),
           ...(expired && cartIsEmpty ? [EXPIRED_CART_MESSAGE] : []),
         ]),
       ],
@@ -431,6 +434,64 @@ export function CartDiscountSummary({ pending = false }: { pending?: boolean }) 
   );
 }
 
+/**
+ * True while any cart change is still being saved. Checkout reads the cart from
+ * Shopify, not from this page, so leaving now would lose the change.
+ */
+function useCartSaving(): boolean {
+  return useCart(
+    (state) =>
+      state.pending.attributes ||
+      state.pending.note ||
+      state.pending.lines.size > 0 ||
+      state.pending.discountCodes.size > 0,
+  );
+}
+
+/** Shop Pay and Checkout, held back until every cart change has saved. */
+export function CheckoutActions() {
+  const checkoutUrl = useCart((state) => state.data.checkoutUrl);
+  const lastErrorAt = useCart((state) => state.errors.lastUpdatedAt);
+  const saving = useCartSaving();
+  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+
+  // Checkout was clicked while a change was saving: go once it has saved.
+  // If anything failed while we waited, stay so the shopper sees the error.
+  useEffect(() => {
+    if (waitingSince === null || saving) return;
+    setWaitingSince(null);
+    const failedWhileWaiting = lastErrorAt > waitingSince;
+    if (!failedWhileWaiting && checkoutUrl) {
+      window.location.assign(checkoutUrl);
+    }
+  }, [waitingSince, saving, lastErrorAt, checkoutUrl]);
+
+  if (!checkoutUrl) return null;
+
+  const waiting = waitingSince !== null;
+
+  return (
+    <div className="grid gap-3">
+      <ShopPayButton width="100%" borderRadius="8px" disabled={saving} />
+      <a
+        href={checkoutUrl}
+        onClick={(event) => {
+          if (!saving) return;
+          event.preventDefault();
+          setWaitingSince(Date.now());
+        }}
+        aria-disabled={waiting || undefined}
+        className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
+      >
+        {waiting ? "Saving your changes…" : "Checkout"}
+      </a>
+      <span role="status" className="sr-only">
+        {waiting ? "Saving your cart before checkout" : ""}
+      </span>
+    </div>
+  );
+}
+
 function CartFooter() {
   const cart = useCart((state) => state.data);
   const pending = useCart((state) => state.pending);
@@ -441,8 +502,8 @@ function CartFooter() {
   if (!hasLines) return null;
 
   return (
-    <div className="border-border shrink-0 border-t p-4">
-      <div className="flex flex-col gap-3">
+      <div className="border-border max-h-[60%] min-h-0 overflow-y-auto overscroll-contain border-t p-4">      <div className="flex flex-col gap-3">
+        <CausePicker />
         <CartDiscountSummary pending={isPending} />
         <div className="flex items-center justify-between" aria-busy={isPending}>
           <span className="text-on-surface text-sm font-medium">
@@ -459,17 +520,7 @@ function CartFooter() {
           Taxes and shipping calculated at checkout
         </p>
         <CartDiscountForm />
-        {cart.checkoutUrl ? (
-          <>
-            <ShopPayButton width="100%" borderRadius="8px" />
-            <a
-              href={cart.checkoutUrl}
-              className="rounded-button button-primary focus-visible:outline-accent inline-flex h-11 w-full items-center justify-center gap-2 px-4 text-sm font-medium no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-[color,background-color,border-color,transform] motion-safe:active:scale-[0.97]"
-            >
-              Checkout
-            </a>
-          </>
-        ) : null}
+        <CheckoutActions />
       </div>
     </div>
   );

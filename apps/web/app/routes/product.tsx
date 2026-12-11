@@ -11,6 +11,7 @@ import { Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Await, Link, useLocation, useNavigate, isRouteErrorResponse } from "react-router";
 
 import { ProductCard, PRODUCT_CARD_FRAGMENT } from "~/components/ProductCard";
+import { CauseStrip } from "~/components/CausePicker";
 import { isExpiredCartError } from "~/lib/cart";
 import { openCartDrawer } from "~/lib/cart-drawer";
 import { formatPrice, salePercent } from "~/lib/money";
@@ -782,6 +783,10 @@ function ProductInfo({
           setQuantity={setQuantity}
           selectedVariant={selectedVariant}
         />
+      </div>
+
+      <div className="bg-surface-secondary rounded-media p-4">
+        <CauseStrip />
       </div>
 
       <h2 className="sr-only">Product details</h2>
