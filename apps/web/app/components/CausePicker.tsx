@@ -6,7 +6,9 @@ import { CAUSES, DK_OPT_IN_KEY, DK_PROPS_KEY, selectedCauseIds, toDkProps } from
 /** The cart attributes this picker owns. Every other attribute is passed through unchanged. */
 const CAUSE_ATTRIBUTE_KEYS = [DK_PROPS_KEY, DK_OPT_IN_KEY];
 
-export function CausePicker() {
+type HeadingTag = "h2" | "h3";
+
+export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: HeadingTag }) {
   const { formProps, register } = useCartForm();
   const attributes = useCart((state) => state.data.attributes);
   const pending = useCart((state) => state.pending.attributes);
@@ -26,9 +28,9 @@ export function CausePicker() {
 
   return (
     <section aria-labelledby={headingId} className="grid gap-2">
-      <h3 id={headingId} className="text-on-surface text-sm font-medium">
+      <Heading id={headingId} className="text-on-surface text-sm font-medium">
         Where your fifty goes
-      </h3>
+      </Heading>
       <p className="text-on-surface-secondary text-xs">
         Choose the causes your order supports. Pick as many as you like.
       </p>
@@ -94,6 +96,41 @@ export function CausePicker() {
           {error}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * Product page strip. Shopify can only store the choice on a cart that exists,
+ * so before the first add-to-cart this shows the causes as a preview, and the
+ * picker waits in the cart drawer. Once a cart exists, it's the full picker.
+ */
+export function CauseStrip() {
+  const hasCart = useCart((state) => state.data.id !== null);
+  const headingId = useId();
+
+  if (hasCart) {
+    return <CausePicker headingAs="h2" />;
+  }
+
+  return (
+    <section aria-labelledby={headingId} className="grid gap-2">
+      <h2 id={headingId} className="text-on-surface text-sm font-medium">
+        Where your fifty goes
+      </h2>
+      <p className="text-on-surface-secondary text-xs">
+        5% of every order and 50% of profits go to a cause you choose.
+      </p>
+      <ul role="list" className="flex flex-wrap gap-2">
+        {CAUSES.map((cause) => (
+          <li
+            key={cause.dailyKarmaId}
+            className="border-border text-on-surface-secondary rounded-full border px-3 py-1.5 text-xs"
+          >
+            {cause.name}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

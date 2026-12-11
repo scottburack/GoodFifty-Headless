@@ -58,7 +58,7 @@ export default function CartRoute() {
           </ul>
           <aside className="border-border h-fit rounded border p-4" aria-label="Cart summary">
             <div className="mb-4">
-              <CausePicker />
+              <CausePicker headingAs="h2" />
             </div>
             <div className="mb-3 empty:hidden">
               <CartDiscountSummary />
