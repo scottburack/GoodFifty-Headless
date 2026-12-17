@@ -1,4 +1,5 @@
 import { createCartServerHandlers, gql } from "@shopify/hydrogen";
+import type { CustomerSession } from "@shopify/hydrogen/customer-account";
 
 // Extra cart fields on every cart load and change. Hydrogen merges this with its
 // own cart fragment, and requires the name `CartFragment` on `Cart`.
@@ -28,4 +29,11 @@ const CART_FRAGMENT = gql(`
   }
 `);
 
+// Used when Customer Accounts are off (plain HTTP dev, mock.shop): carts have no customer.
 export const cartHandlers = createCartServerHandlers({ fragment: CART_FRAGMENT });
+
+// Same cart, plus the logged-in customer: new carts get the customer's buyer
+// identity, and checkout URLs get `logged_in=true` so checkout is prefilled.
+export function createCustomerCartHandlers(customerSession: CustomerSession) {
+  return createCartServerHandlers({ fragment: CART_FRAGMENT, customerSession });
+}

@@ -60,7 +60,7 @@ export const middleware: Route.MiddlewareFunction[] = [
       storefrontClient,
       routeTemplates,
       handlers: customerAccount
-        ? [cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
+        ? [customerAccount.customerAccount.cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
         : [cartHandlers, predictiveSearchHandlers],
     });
 
@@ -90,8 +90,16 @@ export const middleware: Route.MiddlewareFunction[] = [
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
+  const customerAccount = context.get(customerAccountContext);
   const [cartResult, layout] = await Promise.all([
-    cartHandlers.get({ storefrontClient, request }),
+    customerAccount
+      ? customerAccount.cartHandlers.get({
+          storefrontClient,
+          request,
+          sessionManager: customerAccount.sessionManager,
+          requestContext: customerAccount.requestContext,
+        })
+      : cartHandlers.get({ storefrontClient, request }),
     loadRootLayout(storefrontClient),
   ]);
 
