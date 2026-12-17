@@ -8,7 +8,7 @@ import {
   type WritableCustomerSessionManager,
 } from "@shopify/hydrogen/customer-account";
 import { createContext } from "react-router";
-
+import { createCustomerCartHandlers } from "~/lib/cart-handlers";
 import type { Env } from "~/lib/env";
 import { createRequestSessionManager } from "~/lib/session";
 import { shouldUseMockShop } from "~/lib/shop";
@@ -18,6 +18,7 @@ export type CustomerAccount = {
   session: CustomerSession;
   sessionManager: WritableCustomerSessionManager;
   requestContext: ShopifyRequestContext;
+  cartHandlers: ReturnType<typeof createCustomerCartHandlers>;
 };
 
 // `null` when Customer Accounts are unavailable (see `createRequestCustomerAccount`).
@@ -29,6 +30,7 @@ let cached:
   | {
       key: string;
       session: ReturnType<typeof createCustomerSession>;
+      cartHandlers: ReturnType<typeof createCustomerCartHandlers>;
       handlers: ReturnType<typeof createCustomerAccountServerHandlers>;
     }
   | undefined;
@@ -53,11 +55,13 @@ export async function createRequestCustomerAccount(
   const key = `${shopId}:${customerAccountApiClientId}`;
   if (cached?.key !== key) {
     const session = createCustomerSession({ shopId, customerAccountApiClientId });
+    const cartHandlers = createCustomerCartHandlers(session);
     const handlers = createCustomerAccountServerHandlers({
       customerSession: session,
+      cartServerHandlers: cartHandlers,
       defaultPostLoginRedirectPathname: "/account",
     });
-    cached = { key, session, handlers };
+    cached = { key, session, cartHandlers, handlers };
   }
 
   return {
@@ -67,6 +71,7 @@ export async function createRequestCustomerAccount(
       session: cached.session,
       sessionManager: await createRequestSessionManager(request, sessionSecret),
       requestContext,
+      cartHandlers: cached.cartHandlers,
     } satisfies CustomerAccount,
   };
 }

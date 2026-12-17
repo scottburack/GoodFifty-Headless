@@ -60,7 +60,7 @@ export const middleware: Route.MiddlewareFunction[] = [
       storefrontClient,
       routeTemplates,
       handlers: customerAccount
-        ? [cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
+        ? [customerAccount.customerAccount.cartHandlers, predictiveSearchHandlers, customerAccount.handlers]
         : [cartHandlers, predictiveSearchHandlers],
     });
 
@@ -90,13 +90,26 @@ export const middleware: Route.MiddlewareFunction[] = [
 export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
-  const [cartResult, layout] = await Promise.all([
-    cartHandlers.get({ storefrontClient, request }),
+  const customerAccount = context.get(customerAccountContext);
+  const [cartResult, layout, isLoggedIn] = await Promise.all([
+    customerAccount
+      ? customerAccount.cartHandlers.get({
+          storefrontClient,
+          request,
+          sessionManager: customerAccount.sessionManager,
+          requestContext: customerAccount.requestContext,
+        })
+      : cartHandlers.get({ storefrontClient, request }),
     loadRootLayout(storefrontClient),
+    // Reads the session cookie only (no API call), so it's cheap on every page.
+    customerAccount
+      ? customerAccount.session.isLoggedIn(customerAccount.sessionManager, customerAccount.requestContext)
+      : false,
   ]);
 
   return {
     cartData: cartResult.data,
+    isLoggedIn,
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
@@ -151,7 +164,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <PageViewedTracker />
       <CartAnalyticsTracker />
       <AnnouncementBar />
-      <Header shopInfo={loaderData.shopInfo} />
+      <Header shopInfo={loaderData.shopInfo} isLoggedIn={loaderData.isLoggedIn} />
       <Outlet />
       <Footer shopInfo={loaderData.shopInfo} />
       <CartDrawer />

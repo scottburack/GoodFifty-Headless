@@ -20,7 +20,7 @@ function displayCount(count: number) {
   return count > 99 ? "99+" : String(count);
 }
 
-export function Header({ shopInfo }: { shopInfo: StorefrontShop }) {
+export function Header({ shopInfo, isLoggedIn }: { shopInfo: StorefrontShop, isLoggedIn: boolean; }) {
   const totalQuantity = useCart((state) => state.data.totalQuantity);
 
   return (
@@ -70,10 +70,16 @@ export function Header({ shopInfo }: { shopInfo: StorefrontShop }) {
           </Link>
           <Link
             to="/account"
-            className="text-on-surface focus-visible:outline-accent inline-flex h-11 w-11 items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity"
-            aria-label="Account"
+            className="text-on-surface focus-visible:outline-accent relative inline-flex h-11 w-11 items-center justify-center rounded hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity"
+            aria-label={isLoggedIn ? "Account" : "Sign in"}
           >
             <img src="/icons/icon-user.svg" alt="" className="size-5" aria-hidden="true" />
+            {isLoggedIn ? (
+              <span
+                className="bg-interactive absolute end-2.5 top-2.5 size-2 rounded-full"
+                aria-hidden="true"
+              />
+            ) : null}
           </Link>
           <Link
             to="/cart"
