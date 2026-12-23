@@ -1,1 +1,3 @@
-export const schemaTypes = []
+import {causeType} from './cause'
+
+export const schemaTypes = [causeType]
