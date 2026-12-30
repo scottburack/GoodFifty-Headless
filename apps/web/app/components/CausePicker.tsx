@@ -16,7 +16,6 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
   const pending = useCart((state) => state.pending.attributes);
   const attributeErrors = useCart((state) => state.errors.attributes);
   const headingId = useId();
-  const statusId = useId();
   const errorId = useId();
   // No causes (Sanity off or down): hide the picker. Checkout still works.
   if (causes.length === 0) return null;
@@ -26,9 +25,7 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
   const otherAttributes = attributes.filter(
     (attribute) => !CAUSE_ATTRIBUTE_KEYS.includes(attribute.key),
   );
-  const selectedNames = causes.filter((cause) => selectedIds.includes(cause.dailyKarmaId)).map(
-    (cause) => cause.name,
-  );
+
   const error = attributeErrors.get(DK_PROPS_KEY)?.userErrors[0]?.message;
 
   return (
@@ -91,11 +88,6 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
         })}
       </div>
 
-      <p id={statusId} role="status" className="text-on-surface-secondary text-xs">
-        {selectedNames.length > 0
-          ? `Supporting: ${selectedNames.join(", ")}`
-          : "No cause chosen yet."}
-      </p>
       {error ? (
         <p id={errorId} role="alert" className="text-critical text-sm">
           {error}
