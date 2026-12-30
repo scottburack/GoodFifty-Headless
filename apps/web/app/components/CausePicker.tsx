@@ -1,7 +1,8 @@
 import { useId } from "react";
 
 import { useCart, useCartForm } from "~/lib/cart";
-import { CAUSES, DK_OPT_IN_KEY, DK_PROPS_KEY, selectedCauseIds, toDkProps } from "~/lib/causes";
+import { DK_OPT_IN_KEY, DK_PROPS_KEY, selectedCauseIds, toDkProps } from "~/lib/causes";
+import { useCauses } from "~/lib/use-causes";
 
 /** The cart attributes this picker owns. Every other attribute is passed through unchanged. */
 const CAUSE_ATTRIBUTE_KEYS = [DK_PROPS_KEY, DK_OPT_IN_KEY];
@@ -9,6 +10,7 @@ const CAUSE_ATTRIBUTE_KEYS = [DK_PROPS_KEY, DK_OPT_IN_KEY];
 type HeadingTag = "h2" | "h3";
 
 export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: HeadingTag }) {
+  const causes = useCauses();
   const { formProps, register } = useCartForm();
   const attributes = useCart((state) => state.data.attributes);
   const pending = useCart((state) => state.pending.attributes);
@@ -16,12 +18,15 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
   const headingId = useId();
   const statusId = useId();
   const errorId = useId();
+  // No causes (Sanity off or down): hide the picker. Checkout still works.
+  if (causes.length === 0) return null;
 
-  const selectedIds = selectedCauseIds(attributes);
+  const selectedIds = selectedCauseIds(attributes, causes);
+
   const otherAttributes = attributes.filter(
     (attribute) => !CAUSE_ATTRIBUTE_KEYS.includes(attribute.key),
   );
-  const selectedNames = CAUSES.filter((cause) => selectedIds.includes(cause.dailyKarmaId)).map(
+  const selectedNames = causes.filter((cause) => selectedIds.includes(cause.dailyKarmaId)).map(
     (cause) => cause.name,
   );
   const error = attributeErrors.get(DK_PROPS_KEY)?.userErrors[0]?.message;
@@ -36,7 +41,7 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
       </p>
 
       <div className={`flex flex-wrap gap-2 ${pending ? "opacity-60" : ""}`}>
-        {CAUSES.map((cause) => {
+        {causes.map((cause) => {
           const isSelected = selectedIds.includes(cause.dailyKarmaId);
 
           // What the selection becomes if this button is pressed.
@@ -46,7 +51,7 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
           } else {
             nextIds = [...selectedIds, cause.dailyKarmaId];
           }
-          const nextDkProps = toDkProps(nextIds);
+          const nextDkProps = toDkProps(nextIds, causes);
 
           return (
             <form key={cause.dailyKarmaId} {...formProps()} className="contents">
@@ -106,8 +111,10 @@ export function CausePicker({ headingAs: Heading = "h3" }: { headingAs?: Heading
  * picker waits in the cart drawer. Once a cart exists, it's the full picker.
  */
 export function CauseStrip() {
+  const causes = useCauses();
   const hasCart = useCart((state) => state.data.id !== null);
   const headingId = useId();
+  if (causes.length === 0) return null;
 
   if (hasCart) {
     return <CausePicker headingAs="h2" />;
@@ -122,7 +129,7 @@ export function CauseStrip() {
         5% of every order and 50% of profits go to a cause you choose.
       </p>
       <ul role="list" className="flex flex-wrap gap-2">
-        {CAUSES.map((cause) => (
+        {causes.map((cause) => (
           <li
             key={cause.dailyKarmaId}
             className="border-border text-on-surface-secondary rounded-full border px-3 py-1.5 text-xs"
