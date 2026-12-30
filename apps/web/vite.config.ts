@@ -59,6 +59,8 @@ export default defineConfig({
         "react-router > set-cookie-parser",
         "react-router > cookie",
         "react-router",
+        // @sanity/client (and its rxjs dependency) must be pre-bundled for MiniOxygen.
+        "@sanity/client",
       ],
     },
   },

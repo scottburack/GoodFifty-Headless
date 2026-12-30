@@ -785,7 +785,7 @@ function ProductInfo({
         />
       </div>
 
-      <div className="bg-surface-secondary rounded-media p-4">
+      <div className="bg-surface-secondary rounded-media p-4 empty:hidden">
         <CauseStrip />
       </div>
 
