@@ -32,30 +32,46 @@ function getSanityClient(env: Env): SanityClient | null {
   return cached.client;
 }
 
-const CAUSES_QUERY = defineQuery(`*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {
-  dailyKarmaId,
-  name,
-  "slug": slug.current,
-  mission,
-  sortOrder
+// One request for the content every page needs. GROQ can return an object of queries.
+const ROOT_CONTENT_QUERY = defineQuery(`{
+  "causes": *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {
+    dailyKarmaId,
+    name,
+    "slug": slug.current,
+    mission,
+    sortOrder
+  },
+  "announcements": *[_id == "siteSettings" && announcementBar.enabled == true][0].announcementBar.messages
 }`);
 
+export type RootContent = {
+  causes: Cause[];
+  announcements: string[];
+};
+
+const NO_ROOT_CONTENT: RootContent = { causes: [], announcements: [] };
+
 /**
- * Causes from Sanity, or an empty list if Sanity is off, slow or down.
- * An empty list hides the cause picker; the cart and checkout keep working.
+ * Content from Sanity for every page, or empty content if Sanity is off, slow or down.
+ * Empty content hides the cause picker and the announcement bar; the cart and checkout keep working.
  */
-export async function loadCauses(env: Env): Promise<Cause[]> {
+export async function loadRootContent(env: Env): Promise<RootContent> {
   const client = getSanityClient(env);
-  if (!client) return [];
+  if (!client) return NO_ROOT_CONTENT;
 
   try {
-    return await client.fetch(
-      CAUSES_QUERY,
+    const content = await client.fetch(
+      ROOT_CONTENT_QUERY,
       {},
       { signal: AbortSignal.timeout(SANITY_TIMEOUT_MS) },
     );
+    return {
+      causes: content.causes,
+      // `null` when there's no settings document yet or the bar is switched off.
+      announcements: content.announcements ?? [],
+    };
   } catch (error) {
-    console.error("Sanity: couldn't load causes", error);
-    return [];
+    console.error("Sanity: couldn't load content", error);
+    return NO_ROOT_CONTENT;
   }
 }

@@ -15,6 +15,18 @@
 export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: schema.json
+export type SiteSettings = {
+  _id: string;
+  _type: "siteSettings";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  announcementBar?: {
+    enabled: boolean;
+    messages?: Array<string>;
+  };
+};
+
 export type SanityImageAssetReference = {
   _ref: string;
   _type: "reference";
@@ -201,6 +213,7 @@ export type Geopoint = {
 };
 
 export type AllSanitySchemaTypes =
+  | SiteSettings
   | SanityImageAssetReference
   | Cause
   | SanityImageCrop
@@ -218,20 +231,23 @@ export type AllSanitySchemaTypes =
   | Geopoint;
 
 // Source: ../web/app/lib/sanity.ts
-// Variable: CAUSES_QUERY
-// Query: *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {  dailyKarmaId,  name,  "slug": slug.current,  mission,  sortOrder}
-export type CAUSES_QUERY_RESULT = Array<{
-  dailyKarmaId: number;
-  name: string;
-  slug: string;
-  mission: string;
-  sortOrder: number;
-}>;
+// Variable: ROOT_CONTENT_QUERY
+// Query: {  "causes": *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {    dailyKarmaId,    name,    "slug": slug.current,    mission,    sortOrder  },  "announcements": *[_id == "siteSettings" && announcementBar.enabled == true][0].announcementBar.messages}
+export type ROOT_CONTENT_QUERY_RESULT = {
+  causes: Array<{
+    dailyKarmaId: number;
+    name: string;
+    slug: string;
+    mission: string;
+    sortOrder: number;
+  }>;
+  announcements: Array<string> | null;
+};
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {\n  dailyKarmaId,\n  name,\n  "slug": slug.current,\n  mission,\n  sortOrder\n}': CAUSES_QUERY_RESULT;
+    '{\n  "causes": *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {\n    dailyKarmaId,\n    name,\n    "slug": slug.current,\n    mission,\n    sortOrder\n  },\n  "announcements": *[_id == "siteSettings" && announcementBar.enabled == true][0].announcementBar.messages\n}': ROOT_CONTENT_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

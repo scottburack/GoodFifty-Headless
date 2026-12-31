@@ -26,7 +26,7 @@ import { envContext } from "~/lib/env";
 import { predictiveSearchHandlers } from "~/lib/predictive-search-handlers";
 import { loadRootLayout } from "~/lib/root-layout";
 import { routeTemplates } from "~/lib/route-templates";
-import { loadCauses } from "~/lib/sanity";
+import { loadRootContent } from "~/lib/sanity";
 import { createEphemeralSessionManager } from "~/lib/session";
 import { analyticsConsent, resolveShopIdentity } from "~/lib/shop";
 import { createRequestStorefrontClient, storefrontClientContext } from "~/lib/storefront";
@@ -92,7 +92,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const env = context.get(envContext);
   const storefrontClient = context.get(storefrontClientContext);
   const customerAccount = context.get(customerAccountContext);
-  const [cartResult, layout, isLoggedIn, causes] = await Promise.all([
+  const [cartResult, layout, isLoggedIn, content] = await Promise.all([
     customerAccount
       ? customerAccount.cartHandlers.get({
           storefrontClient,
@@ -106,13 +106,14 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     customerAccount
       ? customerAccount.session.isLoggedIn(customerAccount.sessionManager, customerAccount.requestContext)
       : false,
-    loadCauses(env),
+    loadRootContent(env),
   ]);
 
   return {
     cartData: cartResult.data,
     isLoggedIn,
-    causes,
+    causes: content.causes,
+    announcements: content.announcements,
     shopInfo: layout.shopInfo,
     shopIdentity: resolveShopIdentity(env, layout.shopId),
     currency: layout.currency,
@@ -166,7 +167,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
     <CartProvider initialData={loaderData.cartData}>
       <PageViewedTracker />
       <CartAnalyticsTracker />
-      <AnnouncementBar />
+      <AnnouncementBar messages={loaderData.announcements} />
       <Header shopInfo={loaderData.shopInfo} isLoggedIn={loaderData.isLoggedIn} />
       <Outlet />
       <Footer shopInfo={loaderData.shopInfo} />
