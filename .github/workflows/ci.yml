@@ -29,6 +29,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Sanity types are up to date
+        run: |
+          npm run typegen -w good-fifty
+          git diff --exit-code apps/web/app/sanity.types.ts
+
       - name: Typecheck
         run: npm run typecheck -w web
 

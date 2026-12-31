@@ -5,6 +5,12 @@ export default defineCliConfig({
     projectId: 'ao396gmg',
     dataset: 'production'
   },
+  typegen: {
+    // Read GROQ queries from the storefront and write their types next to them.
+    path: '../web/app/**/*.{ts,tsx}',
+    schema: './schema.json',
+    generates: '../web/app/sanity.types.ts',    
+  },
   deployment: {
     /**
      * Enable auto-updates for studios.
