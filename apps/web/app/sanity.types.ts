@@ -219,11 +219,11 @@ export type AllSanitySchemaTypes =
 
 // Source: ../web/app/lib/sanity.ts
 // Variable: CAUSES_QUERY
-// Query: *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {  dailyKarmaId,  name,  slug,  mission,  sortOrder}
+// Query: *[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {  dailyKarmaId,  name,  "slug": slug.current,  mission,  sortOrder}
 export type CAUSES_QUERY_RESULT = Array<{
   dailyKarmaId: number;
   name: string;
-  slug: Slug;
+  slug: string;
   mission: string;
   sortOrder: number;
 }>;
@@ -231,7 +231,7 @@ export type CAUSES_QUERY_RESULT = Array<{
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {\n  dailyKarmaId,\n  name,\n  slug,\n  mission,\n  sortOrder\n}': CAUSES_QUERY_RESULT;
+    '*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {\n  dailyKarmaId,\n  name,\n  "slug": slug.current,\n  mission,\n  sortOrder\n}': CAUSES_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too
