@@ -1,4 +1,5 @@
 import { createClient, type SanityClient } from "@sanity/client";
+import { defineQuery } from "groq";
 
 import type { Cause } from "~/lib/causes";
 import type { Env } from "~/lib/env";
@@ -31,13 +32,13 @@ function getSanityClient(env: Env): SanityClient | null {
   return cached.client;
 }
 
-const CAUSES_QUERY = `*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {
+const CAUSES_QUERY = defineQuery(`*[_type == "cause" && defined(dailyKarmaId)] | order(sortOrder asc, name asc) {
   dailyKarmaId,
   name,
   "slug": slug.current,
   mission,
   sortOrder
-}`;
+}`);
 
 /**
  * Causes from Sanity, or an empty list if Sanity is off, slow or down.
@@ -48,7 +49,7 @@ export async function loadCauses(env: Env): Promise<Cause[]> {
   if (!client) return [];
 
   try {
-    return await client.fetch<Cause[]>(
+    return await client.fetch(
       CAUSES_QUERY,
       {},
       { signal: AbortSignal.timeout(SANITY_TIMEOUT_MS) },
